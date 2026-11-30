@@ -1,10 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import api from '../api/axios.js'
 
 function Dashboard({ incomeCount, onAddIncome }) {
   const [incomeSource, setIncomeSource] = useState('')
   const [incomeAmount, setIncomeAmount] = useState('')
   const [incomeCategory, setIncomeCategory] = useState('Salary')
   const [message, setMessage] = useState('')
+  const [backendStatus, setBackendStatus] = useState('Checking backend...')
+
+  useEffect(() => {
+    async function checkBackend() {
+      try {
+        const response = await api.get('/api/status')
+        setBackendStatus(
+          response.data.success ? 'Backend Connected' : 'Backend Disconnected',
+        )
+      } catch {
+        setBackendStatus('Backend Disconnected')
+      }
+    }
+
+    checkBackend()
+  }, [])
 
   function addIncome(event) {
     event.preventDefault()
@@ -19,6 +36,7 @@ function Dashboard({ incomeCount, onAddIncome }) {
     <>
       <h1>Dashboard</h1>
       <p>Income count: {incomeCount}</p>
+      <p className="backend-status">{backendStatus}</p>
 
       <form className="income-form" onSubmit={addIncome}>
         <label htmlFor="income-source">Income source</label>

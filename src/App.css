@@ -127,6 +127,23 @@
   color: green;
 }
 
+.backend-status {
+  color: #657587;
+}
+
+.error-boundary {
+  padding: 24px;
+  color: #657587;
+  text-align: center;
+}
+
+.error-boundary button {
+  padding: 10px 16px;
+  border: 0;
+  background: #e5eaf2;
+  cursor: pointer;
+}
+
 .transactions-section table {
   width: 100%;
   border-collapse: collapse;
