@@ -4,6 +4,7 @@ const menuItems = [
   { name: 'Dashboard', path: '/' },
   { name: 'Transactions', path: '/transactions' },
   { name: 'Add Transaction', path: '/add-transaction' },
+  { name: 'Tasks', path: '/tasks' },
   { name: 'Budgets', path: '/budgets' },
   { name: 'Analytics', path: '/analytics' },
 ]

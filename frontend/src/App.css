@@ -1,0 +1,423 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar {
+  min-height: 120px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #5b86d6;
+  color: #ffffff;
+}
+
+.brand {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.welcome-message {
+  margin: 0;
+}
+
+.profile-name {
+  font-weight: bold;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+.app-body {
+  flex: 1;
+  display: flex;
+}
+
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  padding: 20px;
+  background: #f0f0f0;
+}
+
+.sidebar-title {
+  font-size: 20px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-item {
+  padding: 10px;
+  color: #222222;
+  text-decoration: none;
+}
+
+.nav-item-active {
+  background: #dcebdc;
+  color: #237a43;
+}
+
+.dashboard {
+  flex: 1;
+  min-width: 0;
+  padding: 20px;
+}
+
+.dashboard h1 {
+  margin-top: 0;
+  color: #657587;
+  font-size: 20px;
+}
+
+.income-form,
+.transaction-form {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.income-form label,
+.transaction-form label {
+  margin-top: 12px;
+  color: #666666;
+}
+
+.income-form input,
+.income-form select,
+.transaction-form input,
+.transaction-form select {
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid #cccccc;
+  background: #ffffff;
+  font: inherit;
+}
+
+.income-form button,
+.transaction-form button {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 0;
+  background: #e5eaf2;
+  cursor: pointer;
+}
+
+.form-error {
+  margin: 5px 0 0;
+  color: #b00020;
+  font-size: 14px;
+}
+
+.success-message {
+  color: green;
+}
+
+.backend-status {
+  color: #657587;
+}
+
+.error-boundary {
+  padding: 24px;
+  color: #657587;
+  text-align: center;
+}
+
+.error-boundary button {
+  padding: 10px 16px;
+  border: 0;
+  background: #e5eaf2;
+  cursor: pointer;
+}
+
+.transactions-section table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.transactions-section th,
+.transactions-section td {
+  padding: 8px;
+  border: 1px solid #cccccc;
+}
+
+.transaction-actions,
+.transaction-edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transaction-actions button,
+.transaction-edit-form button {
+  padding: 6px 10px;
+  border: 0;
+  background: #e5eaf2;
+  cursor: pointer;
+}
+
+.transaction-edit-form {
+  align-items: flex-end;
+}
+
+.transaction-edit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.transaction-edit-form input,
+.transaction-edit-form select {
+  min-width: 120px;
+  padding: 8px;
+  border: 1px solid #cccccc;
+  font: inherit;
+}
+
+.budget-details p {
+  margin: 12px 0;
+}
+
+.category-list {
+  padding-left: 20px;
+}
+
+.category-list li {
+  margin: 10px 0;
+}
+
+.tasks-section {
+  width: 100%;
+}
+
+.tasks-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tasks-heading h1 {
+  overflow-wrap: anywhere;
+}
+
+.task-button,
+.task-actions button,
+.task-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 4px;
+  background: #e5eaf2;
+  color: #222222;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.task-button {
+  background: #5b86d6;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.task-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.task-card h2 {
+  margin-top: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.task-card h2 a,
+.task-actions a,
+.task-details > a {
+  color: #315b9c;
+}
+
+.task-meta,
+.task-help {
+  color: #657587;
+  font-size: 14px;
+}
+
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.task-form {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.task-form label {
+  margin-top: 14px;
+  color: #666666;
+}
+
+.task-form input,
+.task-form textarea,
+.task-form select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cccccc;
+  border-radius: 4px;
+  background: #ffffff;
+  font: inherit;
+}
+
+.task-form input[type='file'] {
+  padding: 8px;
+}
+
+.task-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.attachment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.attachment-grid figure {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #dddddd;
+  border-radius: 4px;
+}
+
+.attachment-grid img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.attachment-grid figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.attachment-grid figcaption button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #f2e5e5;
+  color: #8d2424;
+  cursor: pointer;
+}
+
+.upload-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.upload-progress progress {
+  width: 100%;
+}
+
+.auth-page {
+  width: 100%;
+  max-width: 640px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.footer {
+  padding: 30px 16px;
+  background: #eeeeee;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    min-height: 70px;
+    padding: 14px;
+  }
+
+  .brand {
+    font-size: 20px;
+  }
+
+  .welcome-message {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: block;
+  }
+
+  .app-body {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+    width: 100%;
+  }
+
+  .sidebar-open {
+    display: block;
+  }
+
+  .sidebar nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tasks-heading {
+    align-items: flex-start;
+  }
+}

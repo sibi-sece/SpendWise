@@ -2,12 +2,18 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import express from 'express'
 import helmet from 'helmet'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 import errorHandler from './middleware/errorHandler.js'
 import notFound from './middleware/notFound.js'
+import authRoutes from './routes/authRoutes.js'
 import taskRoutes from './routes/taskRoutes.js'
+import transactionRoutes from './routes/transactionRoutes.js'
 import userRoutes from './routes/userRoutes.js'
 
-dotenv.config()
+dotenv.config({
+  path: fileURLToPath(new URL('.env', import.meta.url)),
+})
 
 const app = express()
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173'
@@ -23,32 +29,8 @@ app.get('/api/status', (req, res) => {
   })
 })
 
-app.get('/api/transactions', (req, res) => {
-  res.json([
-    {
-      title: 'Grocery Shopping',
-      amount: 1200,
-      type: 'Expense',
-      category: 'Food',
-      date: '2026-11-28',
-    },
-    {
-      title: 'Freelance Work',
-      amount: 5000,
-      type: 'Income',
-      category: 'Income',
-      date: '2026-11-28',
-    },
-    {
-      title: 'Bus Ticket',
-      amount: 100,
-      type: 'Expense',
-      category: 'Transport',
-      date: '2026-11-28',
-    },
-  ])
-})
-
+app.use('/api/transactions', transactionRoutes)
+app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/tasks', taskRoutes)
 app.use(notFound)

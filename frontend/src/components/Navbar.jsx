@@ -1,12 +1,19 @@
-function Navbar({ onMenuClick }) {
+function Navbar({ onMenuClick, user, onSignOut }) {
   return (
     <header className="navbar">
       <div className="brand">
         <span>SpendWise</span>
       </div>
       <div className="navbar-right">
-        <p className="welcome-message">Welcome back,</p>
-        <span className="profile-name">Alex Johnson</span>
+        {user ? (
+          <>
+            <p className="welcome-message">Welcome back,</p>
+            <span className="profile-name">{user.name}</span>
+            <button type="button" onClick={onSignOut}>Sign out</button>
+          </>
+        ) : (
+          <span className="profile-name">Manage your tasks</span>
+        )}
         <button
           className="menu-toggle"
           type="button"

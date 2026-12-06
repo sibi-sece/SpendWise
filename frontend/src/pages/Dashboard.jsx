@@ -6,6 +6,7 @@ function Dashboard({ incomeCount, onAddIncome }) {
   const [incomeAmount, setIncomeAmount] = useState('')
   const [incomeCategory, setIncomeCategory] = useState('Salary')
   const [message, setMessage] = useState('')
+  const [messageIsError, setMessageIsError] = useState(false)
   const [backendStatus, setBackendStatus] = useState('Checking backend...')
 
   useEffect(() => {
@@ -23,13 +24,35 @@ function Dashboard({ incomeCount, onAddIncome }) {
     checkBackend()
   }, [])
 
-  function addIncome(event) {
+  async function addIncome(event) {
     event.preventDefault()
-    onAddIncome()
-    setIncomeSource('')
-    setIncomeAmount('')
-    setIncomeCategory('Salary')
-    setMessage('Income added successfully.')
+    setMessage('')
+    setMessageIsError(false)
+    const now = new Date()
+    const date = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-')
+
+    try {
+      await onAddIncome({
+        title: incomeSource.trim(),
+        amount: Number(incomeAmount),
+        type: 'Income',
+        category: incomeCategory,
+        date,
+      })
+      setIncomeSource('')
+      setIncomeAmount('')
+      setIncomeCategory('Salary')
+      setMessage('Income added successfully.')
+    } catch (error) {
+      setMessageIsError(true)
+      setMessage(
+        error.response?.data?.message || 'Could not save this income.',
+      )
+    }
   }
 
   return (
@@ -75,7 +98,11 @@ function Dashboard({ incomeCount, onAddIncome }) {
         <button type="submit">Add Income</button>
       </form>
 
-      {message && <p className="success-message">{message}</p>}
+      {message && (
+        <p className={messageIsError ? 'form-error' : 'success-message'} role="status">
+          {message}
+        </p>
+      )}
     </>
   )
 }

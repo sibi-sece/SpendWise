@@ -26,6 +26,7 @@ const transactionSchema = z.object({
 
 function AddTransaction({ onAddTransaction }) {
   const [message, setMessage] = useState('')
+  const [messageIsError, setMessageIsError] = useState(false)
   const {
     register,
     handleSubmit,
@@ -42,10 +43,19 @@ function AddTransaction({ onAddTransaction }) {
     },
   })
 
-  function saveTransaction(transaction) {
-    onAddTransaction(transaction)
-    setMessage('Transaction added successfully!')
-    reset()
+  async function saveTransaction(transaction) {
+    setMessage('')
+    setMessageIsError(false)
+    try {
+      await onAddTransaction(transaction)
+      setMessage('Transaction added successfully!')
+      reset()
+    } catch (error) {
+      setMessageIsError(true)
+      setMessage(
+        error.response?.data?.message || 'Could not save this transaction.',
+      )
+    }
   }
 
   return (
@@ -81,6 +91,10 @@ function AddTransaction({ onAddTransaction }) {
           <option value="Health">Health</option>
           <option value="Shopping">Shopping</option>
           <option value="Other">Other</option>
+          <option value="Income">Income</option>
+          <option value="Salary">Salary</option>
+          <option value="Freelance">Freelance</option>
+          <option value="Business">Business</option>
         </select>
         {errors.category && (
           <p className="form-error">{errors.category.message}</p>
@@ -92,7 +106,11 @@ function AddTransaction({ onAddTransaction }) {
 
         <button type="submit">Add Transaction</button>
       </form>
-      {message && <p className="success-message">{message}</p>}
+      {message && (
+        <p className={messageIsError ? 'form-error' : 'success-message'} role="status">
+          {message}
+        </p>
+      )}
     </>
   )
 }
