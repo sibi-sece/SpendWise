@@ -17,18 +17,21 @@ function getUserFields(body) {
   )
 }
 
-export const createUser = asyncHandler(async (req, res) => {
-  const user = await User.create(getUserFields(req.body))
-  res.status(201).json(user)
-})
-
 export const getUsers = asyncHandler(async (req, res) => {
-  const users = await User.find().sort({ createdAt: -1 })
+  const users = await User.find({ _id: req.user.id })
+    .select('_id name email')
+    .sort({ createdAt: -1 })
   res.json(users)
 })
 
 export const getUserById = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id)
+  if (req.params.id !== req.user.id) {
+    const error = new Error('User not found')
+    error.statusCode = 404
+    throw error
+  }
+
+  const user = await User.findById(req.user.id).select('_id name email')
   if (!user) {
     const error = new Error('User not found')
     error.statusCode = 404
@@ -38,6 +41,12 @@ export const getUserById = asyncHandler(async (req, res) => {
 })
 
 export const updateUser = asyncHandler(async (req, res) => {
+  if (req.params.id !== req.user.id) {
+    const error = new Error('User not found')
+    error.statusCode = 404
+    throw error
+  }
+
   const fields = getUserFields(req.body)
   if (Object.keys(fields).length === 0) {
     const error = new Error('Provide at least one editable user field')
@@ -45,7 +54,7 @@ export const updateUser = asyncHandler(async (req, res) => {
     throw error
   }
 
-  const user = await User.findByIdAndUpdate(req.params.id, fields, {
+  const user = await User.findByIdAndUpdate(req.user.id, fields, {
     returnDocument: 'after',
     runValidators: true,
   })
@@ -58,7 +67,13 @@ export const updateUser = asyncHandler(async (req, res) => {
 })
 
 export const deleteUser = asyncHandler(async (req, res) => {
-  const user = await User.findByIdAndDelete(req.params.id)
+  if (req.params.id !== req.user.id) {
+    const error = new Error('User not found')
+    error.statusCode = 404
+    throw error
+  }
+
+  const user = await User.findByIdAndDelete(req.user.id)
   if (!user) {
     const error = new Error('User not found')
     error.statusCode = 404

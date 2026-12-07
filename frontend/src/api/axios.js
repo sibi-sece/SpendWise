@@ -7,6 +7,7 @@ const allowedOrigin = new URL(API_BASE_URL).origin
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -17,11 +18,6 @@ api.interceptors.request.use((config) => {
 
   if (requestUrl.origin !== allowedOrigin) {
     return Promise.reject(new Error('Request blocked: unapproved API domain'))
-  }
-
-  const token = window.localStorage.getItem('spendwiseToken')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
   }
 
   config.baseURL = API_BASE_URL

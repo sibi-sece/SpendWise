@@ -2,16 +2,17 @@ import jwt from 'jsonwebtoken'
 import asyncHandler from './asyncHandler.js'
 import httpError from './httpError.js'
 import getJwtSecret from '../utils/jwtSecret.js'
+import { AUTH_COOKIE_NAME } from '../utils/authCookie.js'
 
 export default asyncHandler(async (req, res, next) => {
   const secret = getJwtSecret()
-  const authorization = req.get('authorization')
-  if (!authorization?.startsWith('Bearer ')) {
-    throw httpError(401, 'Sign in to access task management.')
+  const token = req.cookies?.[AUTH_COOKIE_NAME]
+  if (!token) {
+    throw httpError(401, 'Sign in to continue.')
   }
 
   try {
-    const payload = jwt.verify(authorization.slice(7), secret)
+    const payload = jwt.verify(token, secret)
     if (typeof payload !== 'object' || typeof payload.sub !== 'string') {
       throw httpError(401, 'Your session is invalid. Please sign in again.')
     }

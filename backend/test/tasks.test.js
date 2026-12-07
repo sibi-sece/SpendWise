@@ -9,8 +9,10 @@ import User from '../models/User.js'
 
 const userId = '507f1f77bcf86cd799439011'
 const secret = 'test-secret-with-at-least-32-characters'
+const frontendOrigin = 'http://localhost:5173'
 
 test('task API authenticates users, scopes ownership, and validates image uploads', async (context) => {
+  context.mock.method(console, 'error', () => {})
   const previousSecret = process.env.JWT_SECRET
   const previousCloudinaryConfig = {
     CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
@@ -41,6 +43,7 @@ test('task API authenticates users, scopes ownership, and validates image upload
     registeredUser = { _id: userId, ...fields }
     return registeredUser
   })
+  context.mock.method(User, 'exists', async () => false)
 
   const server = app.listen(0)
   await new Promise((resolve) => server.once('listening', resolve))
@@ -63,7 +66,10 @@ test('task API authenticates users, scopes ownership, and validates image upload
   const baseUrl = `http://127.0.0.1:${server.address().port}/api/tasks`
   const authUrl = `http://127.0.0.1:${server.address().port}/api/auth`
   const token = jwt.sign({ sub: userId }, secret, { expiresIn: '1h' })
-  const headers = { Authorization: `Bearer ${token}` }
+  const headers = {
+    Cookie: `spendwise_auth=${token}`,
+    Origin: frontendOrigin,
+  }
 
   delete process.env.JWT_SECRET
   const missingSecretResponse = await fetch(baseUrl, { method: 'GET' })
@@ -71,7 +77,7 @@ test('task API authenticates users, scopes ownership, and validates image upload
   assert.match((await missingSecretResponse.json()).message, /Set JWT_SECRET/)
   const registrationWithoutSecret = await fetch(`${authUrl}/register`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: frontendOrigin },
     body: JSON.stringify({
       name: 'Task owner',
       email: 'owner@example.test',
@@ -86,7 +92,7 @@ test('task API authenticates users, scopes ownership, and validates image upload
     `${authUrl}/register`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: frontendOrigin },
       body: JSON.stringify({
         name: 'Task owner',
         email: 'owner@example.test',
@@ -98,19 +104,30 @@ test('task API authenticates users, scopes ownership, and validates image upload
   const registrationResult = await registration.json()
   assert.equal(registrationResult.user.email, 'owner@example.test')
   assert.equal(Object.hasOwn(registrationResult.user, 'passwordHash'), false)
+  assert.equal(Object.hasOwn(registrationResult, 'token'), false)
+  const registrationCookie = registration.headers.get('set-cookie')
+  assert.match(registrationCookie, /HttpOnly/i)
+  assert.match(registrationCookie, /SameSite=Lax/i)
   assert.equal(await bcrypt.compare('a-test-password', registeredUser.passwordHash), true)
-  assert.equal(jwt.verify(registrationResult.token, secret).sub, userId)
+  const registrationToken = registrationCookie.split(';')[0].split('=')[1]
+  assert.equal(jwt.verify(registrationToken, secret).sub, userId)
 
   const unauthenticated = await fetch(baseUrl, { method: 'GET' })
   assert.equal(unauthenticated.status, 401)
 
+  const bearerOnly = await fetch(baseUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  assert.equal(bearerOnly.status, 401)
+
   const unauthenticatedUpload = await fetch(`${baseUrl}/${userId}/attachments`, {
     method: 'POST',
+    headers: { Origin: frontendOrigin },
   })
   assert.equal(unauthenticatedUpload.status, 401)
   const unauthenticatedDelete = await fetch(
     `${baseUrl}/${userId}/attachments/507f1f77bcf86cd799439014`,
-    { method: 'DELETE' },
+    { method: 'DELETE', headers: { Origin: frontendOrigin } },
   )
   assert.equal(unauthenticatedDelete.status, 401)
 
@@ -212,7 +229,6 @@ test('task API authenticates users, scopes ownership, and validates image upload
     'valid.jpg',
   )
   failTaskCreate = true
-  context.mock.method(console, 'error', () => {})
   const failedSave = await fetch(baseUrl, {
     method: 'POST',
     headers,

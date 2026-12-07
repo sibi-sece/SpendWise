@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 
 const menuItems = [
-  { name: 'Dashboard', path: '/' },
+  { name: 'Dashboard', path: '/dashboard' },
   { name: 'Transactions', path: '/transactions' },
   { name: 'Add Transaction', path: '/add-transaction' },
   { name: 'Tasks', path: '/tasks' },

@@ -9,6 +9,7 @@ import Transactions from './pages/Transactions.jsx'
 import AddTransaction from './pages/AddTransaction.jsx'
 import Budgets from './pages/Budgets.jsx'
 import Analytics from './pages/Analytics.jsx'
+import HomePage from './pages/HomePage.jsx'
 import {
   TaskDetailsPage,
   TaskEditorPage,
@@ -25,27 +26,29 @@ function ProtectedRoute({ authLoading, user, children }) {
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [user, setUser] = useState(null)
-  const [authLoading, setAuthLoading] = useState(() =>
-    Boolean(window.localStorage.getItem('spendwiseToken')),
-  )
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState('')
   const [transactions, setTransactions] = useState([])
-  const [transactionsLoading, setTransactionsLoading] = useState(true)
+  const [transactionsRequestLoading, setTransactionsRequestLoading] = useState(true)
   const [transactionsError, setTransactionsError] = useState('')
+  const location = useLocation()
 
   useEffect(() => {
-    const token = window.localStorage.getItem('spendwiseToken')
-    if (!token) {
-      return undefined
-    }
-
     let active = true
     api
       .get('/api/auth/me')
       .then(({ data }) => {
-        if (active) setUser(data.user)
+        if (active) {
+          setTransactionsRequestLoading(true)
+          setUser(data.user)
+        }
       })
-      .catch(() => {
-        window.localStorage.removeItem('spendwiseToken')
+      .catch((error) => {
+        if (active && error.response?.status !== 401) {
+          setAuthError(
+            error.response?.data?.message || 'Could not verify your session.',
+          )
+        }
       })
       .finally(() => {
         if (active) setAuthLoading(false)
@@ -57,6 +60,7 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (authLoading || !user) return undefined
     let active = true
 
     api
@@ -72,13 +76,13 @@ function App() {
         }
       })
       .finally(() => {
-        if (active) setTransactionsLoading(false)
+        if (active) setTransactionsRequestLoading(false)
       })
 
     return () => {
       active = false
     }
-  }, [])
+  }, [authLoading, user])
 
   async function addTransaction(transaction) {
     const { data } = await api.post('/api/transactions', transaction)
@@ -104,19 +108,27 @@ function App() {
     setTransactionsError('')
   }
 
-  function authenticate(data) {
-    window.localStorage.setItem('spendwiseToken', data.token)
-    setUser(data.user)
+  function authenticate(authenticatedUser) {
+    setAuthError('')
+    setTransactions([])
+    setTransactionsError('')
+    setTransactionsRequestLoading(true)
+    setUser(authenticatedUser)
   }
 
   function signOut() {
-    window.localStorage.removeItem('spendwiseToken')
     setUser(null)
+    setTransactions([])
+    setTransactionsError('')
+    setTransactionsRequestLoading(false)
   }
 
+  const isAuthPage = ['/login', '/register'].includes(location.pathname)
+  const showSidebar = Boolean(user) && !isAuthPage && !authLoading
   const incomeCount = transactions.filter(
     (transaction) => transaction.type === 'Income',
   ).length
+  const transactionsLoading = Boolean(user) && transactionsRequestLoading
 
   return (
     <div className="app">
@@ -124,19 +136,37 @@ function App() {
         onMenuClick={() => setMenuOpen(!menuOpen)}
         onSignOut={signOut}
         user={user}
+        authLoading={authLoading}
       />
       <div className="app-body">
-        <Sidebar
-          isOpen={menuOpen}
-          onSelect={() => setMenuOpen(false)}
-        />
-        <main className="dashboard">
+        {showSidebar && (
+          <Sidebar
+            isOpen={menuOpen}
+            onSelect={() => setMenuOpen(false)}
+          />
+        )}
+        <main className={showSidebar ? 'dashboard' : 'public-main'}>
+          {authError && <p className="form-error" role="alert">{authError}</p>}
           <Routes>
+            <Route
+              path="/"
+              element={
+                authLoading ? (
+                  <p role="status">Checking your session...</p>
+                ) : user ? (
+                  <Navigate to="/dashboard" replace />
+                ) : (
+                  <HomePage />
+                )
+              }
+            />
             <Route
               path="/login"
               element={
-                user ? (
-                  <Navigate to="/tasks" replace />
+                authLoading ? (
+                  <p role="status">Checking your session...</p>
+                ) : user ? (
+                  <Navigate to="/dashboard" replace />
                 ) : (
                   <AuthPage isRegister={false} onAuthenticated={authenticate} />
                 )
@@ -145,11 +175,24 @@ function App() {
             <Route
               path="/register"
               element={
-                user ? (
-                  <Navigate to="/tasks" replace />
+                authLoading ? (
+                  <p role="status">Checking your session...</p>
+                ) : user ? (
+                  <Navigate to="/dashboard" replace />
                 ) : (
                   <AuthPage isRegister onAuthenticated={authenticate} />
                 )
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <Dashboard
+                    incomeCount={incomeCount}
+                    onAddIncome={addTransaction}
+                  />
+                </ProtectedRoute>
               }
             />
             <Route
@@ -185,38 +228,47 @@ function App() {
               }
             />
             <Route
-              path="/"
-              element={
-                <Dashboard
-                  incomeCount={incomeCount}
-                  onAddIncome={addTransaction}
-                />
-              }
-            />
-            <Route
               path="/transactions"
               element={
-                <Transactions
-                  transactions={transactions}
-                  isLoading={transactionsLoading}
-                  error={transactionsError}
-                  onUpdateTransaction={updateTransaction}
-                  onDeleteTransaction={deleteTransaction}
-                />
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <Transactions
+                    transactions={transactions}
+                    isLoading={transactionsLoading}
+                    error={transactionsError}
+                    onUpdateTransaction={updateTransaction}
+                    onDeleteTransaction={deleteTransaction}
+                  />
+                </ProtectedRoute>
               }
             />
             <Route
               path="/add-transaction"
               element={
-                <AddTransaction onAddTransaction={addTransaction} />
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <AddTransaction onAddTransaction={addTransaction} />
+                </ProtectedRoute>
               }
             />
-            <Route path="/budgets" element={<Budgets />} />
+            <Route
+              path="/budgets"
+              element={
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <Budgets />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/analytics"
-              element={<Analytics transactions={transactions} />}
+              element={
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <Analytics transactions={transactions} />
+                </ProtectedRoute>
+              }
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route
+              path="*"
+              element={<Navigate to={user ? '/dashboard' : '/'} replace />}
+            />
           </Routes>
         </main>
       </div>

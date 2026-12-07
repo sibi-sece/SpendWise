@@ -3,6 +3,11 @@ import jwt from 'jsonwebtoken'
 import asyncHandler from '../middleware/asyncHandler.js'
 import httpError from '../middleware/httpError.js'
 import User from '../models/User.js'
+import {
+  AUTH_COOKIE_MAX_AGE,
+  AUTH_COOKIE_NAME,
+  getAuthCookieOptions,
+} from '../utils/authCookie.js'
 import getJwtSecret from '../utils/jwtSecret.js'
 
 function validateCredentials(body, registration = false) {
@@ -40,9 +45,18 @@ function toPublicUser(user) {
 export const register = asyncHandler(async (req, res) => {
   getJwtSecret()
   const { name, email, password } = validateCredentials(req.body, true)
+  if (await User.exists({ email })) {
+    throw httpError(409, 'An account with this email already exists.')
+  }
   const passwordHash = await bcrypt.hash(password, 12)
   const user = await User.create({ name, email, passwordHash })
-  res.status(201).json({ token: createToken(user), user: toPublicUser(user) })
+  res
+    .status(201)
+    .cookie(AUTH_COOKIE_NAME, createToken(user), {
+      ...getAuthCookieOptions(),
+      maxAge: AUTH_COOKIE_MAX_AGE,
+    })
+    .json({ user: toPublicUser(user) })
 })
 
 export const login = asyncHandler(async (req, res) => {
@@ -52,7 +66,12 @@ export const login = asyncHandler(async (req, res) => {
   if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     throw httpError(401, 'Email or password is incorrect.')
   }
-  res.json({ token: createToken(user), user: toPublicUser(user) })
+  res
+    .cookie(AUTH_COOKIE_NAME, createToken(user), {
+      ...getAuthCookieOptions(),
+      maxAge: AUTH_COOKIE_MAX_AGE,
+    })
+    .json({ user: toPublicUser(user) })
 })
 
 export const getCurrentUser = asyncHandler(async (req, res) => {
@@ -61,4 +80,10 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
     throw httpError(401, 'Your account is no longer available. Please sign in again.')
   }
   res.json({ user: toPublicUser(user) })
+})
+
+export const logout = asyncHandler(async (req, res) => {
+  res
+    .clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions())
+    .json({ success: true, message: 'Signed out successfully.' })
 })

@@ -6,6 +6,8 @@ function AuthPage({ isRegister, onAuthenticated }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
@@ -14,14 +16,18 @@ function AuthPage({ isRegister, onAuthenticated }) {
   async function submit(event) {
     event.preventDefault()
     setError('')
+    if (isRegister && password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
     setIsSubmitting(true)
     try {
       const { data } = await api.post(
         isRegister ? '/api/auth/register' : '/api/auth/login',
         isRegister ? { name, email, password } : { email, password },
       )
-      onAuthenticated(data)
-      navigate(location.state?.from?.pathname || '/tasks', { replace: true })
+      onAuthenticated(data.user)
+      navigate(location.state?.from?.pathname || '/dashboard', { replace: true })
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
@@ -34,8 +40,15 @@ function AuthPage({ isRegister, onAuthenticated }) {
 
   return (
     <section className="auth-page">
-      <h1>{isRegister ? 'Create your account' : 'Sign in to manage tasks'}</h1>
-      <form className="task-form" onSubmit={submit}>
+      <div className="auth-card">
+        <Link className="auth-brand" to="/">SpendWise</Link>
+        <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
+        <p className="auth-intro">
+          {isRegister
+            ? 'Create an account to manage your spending and tasks.'
+            : 'Sign in to continue to your SpendWise account.'}
+        </p>
+        <form className="auth-form" onSubmit={submit}>
         {isRegister && (
           <>
             <label htmlFor="auth-name">Name</label>
@@ -61,28 +74,65 @@ function AuthPage({ isRegister, onAuthenticated }) {
         />
 
         <label htmlFor="auth-password">Password</label>
-        <input
-          id="auth-password"
-          type="password"
-          autoComplete={isRegister ? 'new-password' : 'current-password'}
-          minLength={8}
-          maxLength={72}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-          value={password}
-        />
+        <div className="password-input-wrap">
+          <input
+            id="auth-password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            minLength={8}
+            maxLength={72}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            value={password}
+          />
+          <button
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            className="password-toggle"
+            onClick={() => setShowPassword((visible) => !visible)}
+            type="button"
+          >
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
+        </div>
 
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button disabled={isSubmitting} type="submit">
-          {isSubmitting ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
-        </button>
-      </form>
-      <p>
-        {isRegister ? 'Already have an account? ' : 'New to task management? '}
-        <Link to={isRegister ? '/login' : '/register'}>
-          {isRegister ? 'Sign in' : 'Create an account'}
-        </Link>
-      </p>
+        {isRegister && (
+          <>
+            <label htmlFor="auth-confirm-password">Confirm password</label>
+            <input
+              id="auth-confirm-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={72}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+              value={confirmPassword}
+            />
+          </>
+        )}
+
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="auth-submit" disabled={isSubmitting} type="submit">
+            {isSubmitting ? (
+              <>
+                <span className="auth-spinner" aria-hidden="true" />
+                {isRegister ? 'Creating account...' : 'Signing in...'}
+              </>
+            ) : isRegister ? (
+              'Create account'
+            ) : (
+              'Login'
+            )}
+          </button>
+        </form>
+        <p className="auth-switch">
+          {isRegister ? 'Already have an account? ' : "Don't have an account? "}
+          <Link to={isRegister ? '/login' : '/register'}>
+            {isRegister ? 'Login' : 'Register'}
+          </Link>
+        </p>
+        <Link className="auth-home-link" to="/">Return to home</Link>
+      </div>
     </section>
   )
 }
