@@ -82,6 +82,7 @@ test('auth API issues HttpOnly cookies, restores sessions, and clears logout coo
       name: 'SpendWise User',
       email: 'User@example.test',
       password: 'a-valid-password',
+      role: 'admin',
     }),
   })
   assert.equal(registration.status, 201)
@@ -90,6 +91,7 @@ test('auth API issues HttpOnly cookies, restores sessions, and clears logout coo
     id: userId,
     name: 'SpendWise User',
     email: 'user@example.test',
+    role: 'member',
   })
   assert.equal(Object.hasOwn(registrationBody, 'token'), false)
 

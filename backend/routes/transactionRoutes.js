@@ -6,9 +6,11 @@ import {
   getTransactions,
   updateTransaction,
 } from '../controllers/transactionController.js'
+import authenticate from '../middleware/authenticate.js'
 
 const router = Router()
 
+router.use(authenticate)
 router.route('/').post(createTransaction).get(getTransactions)
 router
   .route('/:id')

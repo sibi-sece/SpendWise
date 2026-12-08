@@ -8,10 +8,13 @@ import { fileURLToPath } from 'node:url'
 import errorHandler from './middleware/errorHandler.js'
 import notFound from './middleware/notFound.js'
 import requireSameOrigin from './middleware/requireSameOrigin.js'
+import adminRoutes from './routes/adminRoutes.js'
+import aiRoutes from './routes/aiRoutes.js'
 import authRoutes from './routes/authRoutes.js'
 import taskRoutes from './routes/taskRoutes.js'
 import transactionRoutes from './routes/transactionRoutes.js'
 import userRoutes from './routes/userRoutes.js'
+import workspaceRoutes from './routes/workspaceRoutes.js'
 
 dotenv.config({
   path: fileURLToPath(new URL('.env', import.meta.url)),
@@ -34,10 +37,13 @@ app.get('/api/status', (req, res) => {
   })
 })
 
-app.use('/api/transactions', transactionRoutes)
+app.use('/api/transactions', requireSameOrigin(frontendOrigin), transactionRoutes)
 app.use('/api/auth', requireSameOrigin(frontendOrigin), authRoutes)
+app.use('/api/admin', requireSameOrigin(frontendOrigin), adminRoutes)
+app.use('/api/ai', requireSameOrigin(frontendOrigin), aiRoutes)
 app.use('/api/users', requireSameOrigin(frontendOrigin), userRoutes)
 app.use('/api/tasks', requireSameOrigin(frontendOrigin), taskRoutes)
+app.use('/api/workspaces', requireSameOrigin(frontendOrigin), workspaceRoutes)
 app.use(notFound)
 app.use(errorHandler)
 

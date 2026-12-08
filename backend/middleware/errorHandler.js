@@ -1,3 +1,5 @@
+import logger from '../utils/logger.js'
+
 export default function errorHandler(error, req, res, next) {
   let statusCode = error.statusCode || error.status || 500
   let message = error.message || 'Internal server error'
@@ -23,10 +25,22 @@ export default function errorHandler(error, req, res, next) {
   }
 
   if (statusCode >= 500) {
-    console.error(error)
+    logger.error({
+      event: 'api.request.failed',
+      statusCode,
+      errorName: error.name || 'Error',
+      method: req.method,
+    })
     if (!error.expose) {
       message = 'Internal server error'
     }
+  } else if (statusCode >= 400) {
+    logger.warn({
+      event: 'api.request.rejected',
+      statusCode,
+      errorName: error.name || 'Error',
+      method: req.method,
+    })
   }
 
   res.status(statusCode).json({ success: false, message })

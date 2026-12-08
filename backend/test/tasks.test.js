@@ -44,6 +44,9 @@ test('task API authenticates users, scopes ownership, and validates image upload
     return registeredUser
   })
   context.mock.method(User, 'exists', async () => false)
+  context.mock.method(User, 'findById', () => ({
+    select: async () => ({ _id: userId, role: 'member' }),
+  }))
 
   const server = app.listen(0)
   await new Promise((resolve) => server.once('listening', resolve))

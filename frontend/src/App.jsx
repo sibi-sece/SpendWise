@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import api from './api/axios.js'
 import Navbar from './components/Navbar.jsx'
@@ -10,6 +10,11 @@ import AddTransaction from './pages/AddTransaction.jsx'
 import Budgets from './pages/Budgets.jsx'
 import Analytics from './pages/Analytics.jsx'
 import HomePage from './pages/HomePage.jsx'
+import AdminDashboard from './pages/AdminDashboard.jsx'
+import AccessDenied from './pages/AccessDenied.jsx'
+import AiChat from './pages/AiChat.jsx'
+import WorkspaceActivity from './pages/WorkspaceActivity.jsx'
+import { getSocket } from './api/socket.js'
 import {
   TaskDetailsPage,
   TaskEditorPage,
@@ -17,10 +22,14 @@ import {
 } from './pages/Tasks.jsx'
 import './App.css'
 
-function ProtectedRoute({ authLoading, user, children }) {
+function ProtectedRoute({ authLoading, user, allowedRoles, children }) {
   const location = useLocation()
   if (authLoading) return <p role="status">Checking your session...</p>
-  return user ? children : <Navigate to="/login" state={{ from: location }} replace />
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/access-denied" replace />
+  }
+  return children
 }
 
 function App() {
@@ -31,7 +40,35 @@ function App() {
   const [transactions, setTransactions] = useState([])
   const [transactionsRequestLoading, setTransactionsRequestLoading] = useState(true)
   const [transactionsError, setTransactionsError] = useState('')
+  const [workspaces, setWorkspaces] = useState([])
+  const [unreadCounts, setUnreadCounts] = useState({})
+  const [workspaceError, setWorkspaceError] = useState('')
+  const workspacesRef = useRef([])
+  const socketRef = useRef(null)
   const location = useLocation()
+
+  const syncWorkspaces = useCallback((items) => {
+    const previousIds = new Set(workspacesRef.current.map((item) => item.id))
+    const nextIds = new Set(items.map((item) => item.id))
+    const socket = socketRef.current
+    if (socket?.connected) {
+      workspacesRef.current
+        .filter((item) => !nextIds.has(item.id))
+        .forEach((item) => socket.emit('workspace:leave', { workspaceId: item.id }))
+      items
+        .filter((item) => !previousIds.has(item.id))
+        .forEach((item) => socket.emit('workspace:join', { workspaceId: item.id }))
+    }
+
+    workspacesRef.current = items
+    setWorkspaces(items)
+    setUnreadCounts(Object.fromEntries(
+      items.map((item) => [
+        item.id,
+        item.unreadCount,
+      ]),
+    ))
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -84,6 +121,64 @@ function App() {
     }
   }, [authLoading, user])
 
+  useEffect(() => {
+    if (authLoading || !user) {
+      workspacesRef.current = []
+      socketRef.current = null
+      return undefined
+    }
+
+    let active = true
+    const socket = getSocket()
+    socketRef.current = socket
+    const joinWorkspaces = () => {
+      workspacesRef.current.forEach((workspace) => {
+        socket.emit('workspace:join', { workspaceId: workspace.id })
+      })
+    }
+    const updateUnreadCount = ({ workspaceId, unreadCount }) => {
+      if (!workspacesRef.current.some((workspace) => workspace.id === workspaceId)) return
+      setUnreadCounts((current) => ({ ...current, [workspaceId]: unreadCount }))
+    }
+    const onMembershipRemoved = ({ workspaceId }) => {
+      if (!workspacesRef.current.some((workspace) => workspace.id === workspaceId)) return
+      api.get('/api/workspaces')
+        .then(({ data }) => syncWorkspaces(data.workspaces))
+        .catch((error) => {
+          setWorkspaceError(
+            error.response?.data?.message || 'Could not refresh workspace membership.',
+          )
+        })
+    }
+
+    socket.on('connect', joinWorkspaces)
+    socket.on('workspace:unread', updateUnreadCount)
+    socket.on('workspace:membership_removed', onMembershipRemoved)
+    api.get('/api/workspaces')
+      .then(({ data }) => {
+        if (!active) return
+        setWorkspaceError('')
+        syncWorkspaces(data.workspaces)
+        socket.connect()
+      })
+      .catch((error) => {
+        if (active) {
+          setWorkspaceError(
+            error.response?.data?.message || 'Could not load workspace notifications.',
+          )
+        }
+      })
+
+    return () => {
+      active = false
+      socket.off('connect', joinWorkspaces)
+      socket.off('workspace:unread', updateUnreadCount)
+      socket.off('workspace:membership_removed', onMembershipRemoved)
+      socket.disconnect()
+      socketRef.current = null
+    }
+  }, [authLoading, user, syncWorkspaces])
+
   async function addTransaction(transaction) {
     const { data } = await api.post('/api/transactions', transaction)
     setTransactions((current) => [data, ...current])
@@ -118,6 +213,8 @@ function App() {
 
   function signOut() {
     setUser(null)
+    syncWorkspaces([])
+    setUnreadCounts({})
     setTransactions([])
     setTransactionsError('')
     setTransactionsRequestLoading(false)
@@ -143,11 +240,15 @@ function App() {
           <Sidebar
             isOpen={menuOpen}
             onSelect={() => setMenuOpen(false)}
+            user={user}
+            unreadCount={Object.values(unreadCounts).reduce((total, count) => total + count, 0)}
           />
         )}
         <main className={showSidebar ? 'dashboard' : 'public-main'}>
           {authError && <p className="form-error" role="alert">{authError}</p>}
+          {workspaceError && <p className="form-error" role="alert">{workspaceError}</p>}
           <Routes>
+            <Route path="/access-denied" element={<AccessDenied />} />
             <Route
               path="/"
               element={
@@ -191,6 +292,51 @@ function App() {
                   <Dashboard
                     incomeCount={incomeCount}
                     onAddIncome={addTransaction}
+                  />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute
+                  authLoading={authLoading}
+                  user={user}
+                  allowedRoles={['admin']}
+                >
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users/:userId"
+              element={
+                <ProtectedRoute
+                  authLoading={authLoading}
+                  user={user}
+                  allowedRoles={['admin']}
+                >
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/ai-chat"
+              element={
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <AiChat />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/workspace"
+              element={
+                <ProtectedRoute authLoading={authLoading} user={user}>
+                  <WorkspaceActivity
+                    user={user}
+                    workspaces={workspaces}
+                    onWorkspacesChange={syncWorkspaces}
+                    unreadCounts={unreadCounts}
                   />
                 </ProtectedRoute>
               }
